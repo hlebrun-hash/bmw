@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BMW M3 — 2018 Competition</title>
+    <meta name="description" content="BMW M3 Competition 2018 — Showroom 3D interactif." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #EDEAE3;
+            --dark: #000000;
+            --mid: #4A4A4A;
+            --blue: #1C4DA0;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            font-family: 'Inter', sans-serif;
+            color: var(--dark);
+        }
+
+        /* LOADER */
+        #loader {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            transition: opacity 0.9s, visibility 0.9s;
+        }
+
+        #loader.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .ldr-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.8rem;
+            letter-spacing: 0.14em;
+            color: var(--dark);
+        }
+
+        .ldr-sub {
+            font-size: 0.63rem;
+            letter-spacing: 0.22em;
+            color: var(--mid);
+            text-transform: uppercase;
+        }
+
+        .ldr-bar-wrap {
+            width: 190px;
+            height: 1px;
+            background: rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .ldr-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--dark);
+            transition: width 0.25s;
+        }
+
+        /* CANVAS */
+        #viewer {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* ═══ HEADER ZONE (top) ═══
+       Fond solide pour que titre et nav soient lisibles,
+       sans chevauchement avec la voiture */
+        #header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            background: var(--bg);
+            /* Ombre douce vers le bas pour transition naturelle */
+            box-shadow: 0 1px 0 rgba(26, 26, 26, 0.08), 0 2px 30px rgba(237, 234, 227, 0.9);
+        }
+
+        /* ─── MAIN ROW : une seule ligne ─── */
+        .main-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 44px;
+            gap: 24px;
+        }
+
+        .hero-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(3rem, 7vw, 6.5rem);
+            letter-spacing: 0.05em;
+            line-height: 1;
+            color: var(--dark);
+            user-select: none;
+            pointer-events: none;
+            flex-shrink: 0;
+        }
+
+        .main-row-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .globe-svg {
+            width: 44px;
+            height: 44px;
+            opacity: 0.28;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 16px;
+        }
+
+        .deco-l {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            /* Aligner la courte ligne à droite */
+            gap: 5px;
+            height: 100%;
+        }
+
+        .deco-l span {
+            display: block;
+            height: 1px;
+            background: var(--dark);
+            opacity: 0.25;
+        }
+
+        .deco-l span:nth-child(1) {
+            width: 54px;
+        }
+
+        .deco-l span:nth-child(2) {
+            width: 36px;
+        }
+
+        .burger {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 5px;
+            cursor: pointer;
+            height: 100%;
+        }
+
+        .burger span {
+            display: block;
+            width: 25px;
+            height: 1px;
+            background: var(--dark);
+            opacity: 0.48;
+            transition: opacity 0.2s;
+        }
+
+        .burger:hover span {
+            opacity: 0.9;
+        }
+
+        /* TITRE ROW */
+        .title-row {
+            padding: 8px 44px 0;
+            text-align: center;
+        }
+
+        .hero-title {
+            font-family: 'Bebas Neue', sans-serif;
+            /* Taille réduite pour ne PAS chevaucher la voiture */
+            font-size: clamp(3.6rem, 7.8vw, 7rem);
+            letter-spacing: 0.05em;
+            line-height: 0.88;
+            color: var(--dark);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        /* SUB ROW : badge | sep | globe */
+        .sub-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            padding: 10px 44px 16px;
+            border-bottom: 1px solid rgba(26, 26, 26, 0.08);
+        }
+
+        .badge-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .bmw-roundel {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+        }
+
+        .badge-txt {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .badge-desc {
+            font-size: 0.67rem;
+            color: var(--mid);
+            line-height: 1.55;
+        }
+
+        .badge-desc strong {
+            color: var(--dark);
+            font-weight: 600;
+        }
+
+        .badge-chip {
+            display: inline-block;
+            background: var(--dark);
+            color: var(--bg);
+            font-size: 0.57rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            padding: 2px 8px;
+            border-radius: 2px;
+            width: fit-content;
+        }
+
+        .sep-v {
+            width: 1px;
+            height: 40px;
+            background: linear-gradient(to bottom, transparent, rgba(26, 26, 26, 0.18), transparent);
+        }
+
+        .globe-r {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .globe-r svg {
+            width: 44px;
+            height: 44px;
+            opacity: 0.28;
+        }
+
+        /* ═══ INFOS LATÉRALES (flottent sur la 3D) ═══ */
+        .side-panel {
+            position: fixed;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        #panel-left {
+            left: 40px;
+            /* Centré verticalement dans la zone sous le header */
+            top: 50%;
+            transform: translateY(-10%);
+        }
+
+        .spec-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .spec-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .spec-lbl {
+            font-size: 0.56rem;
+            letter-spacing: 0.2em;
+            color: var(--mid);
+            text-transform: uppercase;
+        }
+
+        .spec-val {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--dark);
+            letter-spacing: 0.02em;
+        }
+
+        .spec-sep {
+            width: 20px;
+            height: 1px;
+            background: rgba(26, 26, 26, 0.18);
+        }
+
+        #panel-right {
+            right: 40px;
+            top: 50%;
+            transform: translateY(-10%);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        .yr-big {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 5rem;
+            line-height: 1;
+            color: var(--dark);
+            opacity: 0.08;
+            letter-spacing: 0.06em;
+        }
+
+        .yr-label {
+            font-size: 0.59rem;
+            letter-spacing: 0.18em;
+            color: var(--mid);
+            text-transform: uppercase;
+        }
+
+        /* ═══ BARRE DE SPECS EN BAS ═══ */
+        #bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            background: linear-gradient(to top, rgba(237, 234, 227, 0.96) 60%, rgba(237, 234, 227, 0) 100%);
+            padding: 24px 44px 18px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .bs-left {
+            display: flex;
+            align-items: flex-end;
+            gap: 28px;
+        }
+
+        .bs-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .bs-lbl {
+            font-size: 0.55rem;
+            letter-spacing: 0.18em;
+            color: var(--mid);
+            text-transform: uppercase;
+        }
+
+        .bs-val {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .bs-div {
+            width: 1px;
+            height: 26px;
+            background: rgba(26, 26, 26, 0.13);
+        }
+
+        .bs-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
+
+        /* HINT */
+        #hint {
+            position: fixed;
+            bottom: 56px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 22;
+            pointer-events: none;
+            display: flex;
+            gap: 12px;
+            transition: opacity 0.6s;
+        }
+
+        .hint-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(26, 26, 26, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 100px;
+            padding: 5px 13px;
+            font-size: 0.6rem;
+            color: rgba(255, 255, 255, 0.8);
+            letter-spacing: 0.05em;
+        }
+
+        .bs-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
+
+        .bs-tag {
+            font-size: 0.65rem;
+            letter-spacing: 0.25em;
+            color: var(--dark);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .bs-tag-sub {
+            font-size: 0.55rem;
+            letter-spacing: 0.1em;
+            color: var(--mid);
+            text-transform: uppercase;
+        }
+
+        @media (max-width: 760px) {
+            .nav-row {
+                grid-template-columns: 1fr 1fr;
+                padding: 14px 20px 0;
+            }
+
+            .nav-center {
+                display: none;
+            }
+
+            .deco-l {
+                display: none;
+            }
+
+            .title-row {
+                padding: 6px 20px 0;
+            }
+
+            .hero-title {
+                font-size: clamp(3rem, 14vw, 4.5rem);
+            }
+
+            .sub-row {
+                padding: 8px 20px 12px;
+            }
+
+            .badge-txt {
+                display: none;
+            }
+
+            #panel-left,
+            #panel-right {
+                display: none;
+            }
+
+            #bottom-bar {
+                padding: 16px 20px 14px;
+            }
+
+            .bs-div:nth-child(n+4) {
+                display: none;
+            }
+
+            .bs-item:nth-child(n+4) {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LOADER -->
+    <div id="loader">
+        <div class="ldr-title">BMW M3</div>
+        <div class="ldr-sub">Chargement du modèle 3D…</div>
+        <div class="ldr-bar-wrap">
+            <div class="ldr-bar" id="progressBar"></div>
+        </div>
+    </div>
+
+    <!-- CANVAS -->
+    <canvas id="viewer"></canvas>
+
+    <!-- ══ HEADER ══ -->
+    <div id="header">
+        <!-- Ligne unique : badge | titre | globe + menu -->
+        <div class="main-row">
+
+            <!-- GAUCHE : roundel + texte -->
+            <div class="badge-left">
+                <img class="bmw-roundel" src="https://upload.wikimedia.org/wikipedia/commons/4/44/BMW.svg"
+                    alt="BMW Logo" />
+                <div class="badge-txt">
+                    <div class="badge-desc">Nous avançons vers le futur<br>avec la <strong>M3</strong> sixième
+                        génération.</div>
+                    <span class="badge-chip">F80 · Competition</span>
+                </div>
+            </div>
+
+            <!-- CENTRE : titre BMW M3 -->
+            <div class="hero-title">BMW M3</div>
+
+            <!-- DROITE : globe + lignes + hamburger -->
+            <div class="main-row-right">
+                <svg class="globe-svg" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="30" cy="30" r="27" stroke="#1A1A1A" stroke-width="1.2" />
+                    <ellipse cx="30" cy="30" rx="14" ry="27" stroke="#1A1A1A" stroke-width="1.2" />
+                    <line x1="3" y1="30" x2="57" y2="30" stroke="#1A1A1A" stroke-width="1.2" />
+                    <ellipse cx="30" cy="30" rx="27" ry="9" stroke="#1A1A1A" stroke-width="1.2" />
+                    <ellipse cx="30" cy="30" rx="27" ry="20" stroke="#1A1A1A" stroke-width="0.7" opacity="0.45" />
+                </svg>
+                <div class="deco-l"><span></span><span></span></div>
+                <div class="burger" aria-label="Menu"><span></span><span></span></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ══ PANEL GAUCHE ══ -->
+    <div class="side-panel" id="panel-left">
+        <div class="spec-stack">
+            <div class="spec-item">
+                <div class="spec-lbl">Puissance</div>
+                <div class="spec-val">431 ch</div>
+            </div>
+            <div class="spec-sep"></div>
+            <div class="spec-item">
+                <div class="spec-lbl">Moteur</div>
+                <div class="spec-val">S55 · 3.0L Bi-Turbo</div>
+            </div>
+            <div class="spec-sep"></div>
+            <div class="spec-item">
+                <div class="spec-lbl">0 – 100 km/h</div>
+                <div class="spec-val">4.0 s</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ PANEL DROIT ══ -->
+    <div class="side-panel" id="panel-right">
+        <div class="yr-big">2018</div>
+        <div class="yr-label">Édition Competition</div>
+        <div class="yr-label">Génération F80</div>
+    </div>
+
+    <!-- ══ BARRE BAS ══ -->
+    <div id="bottom-bar">
+        <div class="bs-left">
+            <div class="bs-item">
+                <div class="bs-lbl">Couple</div>
+                <div class="bs-val">550 Nm</div>
+            </div>
+            <div class="bs-div"></div>
+            <div class="bs-item">
+                <div class="bs-lbl">Vitesse max</div>
+                <div class="bs-val">250 km/h</div>
+            </div>
+            <div class="bs-div"></div>
+            <div class="bs-item">
+                <div class="bs-lbl">Transmission</div>
+                <div class="bs-val">DCT 7 rapports</div>
+            </div>
+            <div class="bs-div"></div>
+            <div class="bs-item">
+                <div class="bs-lbl">Poids</div>
+                <div class="bs-val">1 580 kg</div>
+            </div>
+        </div>
+        <div class="bs-right">
+            <div class="bs-tag">Design M Pure</div>
+            <div class="bs-tag-sub">Aérodynamisme & Performance</div>
+        </div>
+    </div>
+
+    <!-- THREE.JS -->
+    <script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.161.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/" } }
+</script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const canvas = document.getElementById('viewer');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.3;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        const scene = new THREE.Scene();
+        // Plus de fond : on laisse la couleur de la page HTML (--bg) transparaître pour éviter la différence de couleur
+        scene.background = null;
+
+        // Caméra : vue 3/4 latérale classique sur la voiture
+        const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(0, 1.5, 9);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.055;
+        controls.enablePan = false; controls.minDistance = 4; controls.maxDistance = 20;
+        controls.maxPolarAngle = Math.PI / 2.05;
+        controls.target.set(0, 0.5, 0);
+        controls.update();
+
+        // Lumières
+        scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+        const key = new THREE.DirectionalLight(0xfff8f0, 2.2);
+        key.position.set(6, 10, 8); key.castShadow = true;
+        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.camera.left = -8; key.shadow.camera.right = 8;
+        key.shadow.camera.top = 6; key.shadow.camera.bottom = -4;
+        key.shadow.bias = -0.001;
+        scene.add(key);
+        const fill = new THREE.DirectionalLight(0xe0eaff, 0.8);
+        fill.position.set(-8, 5, 4);
+        scene.add(fill);
+        const rim = new THREE.DirectionalLight(0xffffff, 0.5);
+        rim.position.set(0, 4, -10);
+        scene.add(rim);
+
+        // Sol pour cacher la démarcation et juste capter l'ombre
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(60, 60),
+            new THREE.ShadowMaterial({ opacity: 0.25 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Chargement
+        const progressBar = document.getElementById('progressBar');
+        const ldrSub = document.querySelector('.ldr-sub');
+        const loaderEl = document.getElementById('loader');
+        let carModel = null, autoRotate = true;
+
+        // Animation de progression "fake" pour fichiers servis sans Content-Length
+        let fakeProgress = 0;
+        const fakeTick = setInterval(() => {
+            fakeProgress = Math.min(fakeProgress + 0.4, 88);
+            progressBar.style.width = fakeProgress + '%';
+            ldrSub.textContent = 'Chargement… ' + Math.round(fakeProgress) + ' %';
+        }, 300);
+
+        function hideLoader() {
+            clearInterval(fakeTick);
+            progressBar.style.width = '100%';
+            ldrSub.textContent = 'Prêt !';
+            setTimeout(() => loaderEl.classList.add('hidden'), 400);
+        }
+
+        new GLTFLoader().load('3D.glb',
+            (gltf) => {
+                const model = gltf.scene;
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                model.scale.setScalar(5.0 / Math.max(size.x, size.y, size.z));
+                box.setFromObject(model);
+                const c = box.getCenter(new THREE.Vector3());
+                const s = box.getSize(new THREE.Vector3());
+                model.position.sub(c);
+                model.position.y += s.y / 2 + 0.02;
+                model.userData.targetX = model.position.x; // Sauvegarde la position finale
+                model.rotation.y = Math.PI * 0.55;
+                model.traverse(ch => { if (ch.isMesh) { ch.castShadow = true; ch.receiveShadow = true; } });
+                scene.add(model);
+                carModel = model;
+                hideLoader();
+            },
+            (xhr) => {
+                if (xhr.total) {
+                    clearInterval(fakeTick);
+                    const pct = Math.round((xhr.loaded / xhr.total) * 100);
+                    progressBar.style.width = pct + '%';
+                    ldrSub.textContent = 'Chargement… ' + pct + ' %';
+                }
+            },
+            (err) => { console.error(err); hideLoader(); }
+        );
+
+        controls.addEventListener('start', () => { autoRotate = false; });
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let entranceProgress = 0;
+        const clock = new THREE.Clock();
+        (function animate() {
+            requestAnimationFrame(animate);
+            if (carModel) {
+                if (entranceProgress < 1) {
+                    entranceProgress += 0.012; // Vitesse de l'animation d'entrée
+                    if (entranceProgress > 1) entranceProgress = 1;
+
+                    // Easing "Quartic Out" pour un effet premium et doux
+                    const ease = 1 - Math.pow(1 - entranceProgress, 4);
+
+                    // Arrive par la gauche (-12 unités) vers sa position cible
+                    carModel.position.x = carModel.userData.targetX - 12 * (1 - ease);
+
+                    // Tourne sur elle-même (1 tour complet) en arrivant
+                    const baseRot = Math.PI * 0.55 + clock.getElapsedTime() * 0.15;
+                    carModel.rotation.y = baseRot - (Math.PI * 2) * (1 - ease);
+                } else if (autoRotate) {
+                    carModel.rotation.y = Math.PI * 0.55 + clock.getElapsedTime() * 0.15;
+                }
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        })();
+    </script>
+</body>
+
+</html>
