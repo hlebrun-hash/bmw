@@ -450,39 +450,47 @@
             text-transform: uppercase;
         }
 
+        /* FONDU FINAL */
+        #cam-flash {
+            position: fixed;
+            inset: 0;
+            z-index: 390;
+            background: #000;
+            opacity: 0;
+            pointer-events: none;
+            /* Pas de transition CSS : on pilote l'opacité via JS */
+        }
+
         /* BOUTON VUE INTÉRIEURE */
         #interior-btn {
-            position: fixed;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 21; /* Au dessus de la barre du bas */
             display: flex;
             align-items: center;
-            gap: 10px;
-            background: rgba(15, 15, 15, 0.85);
+            gap: 8px;
+            background: rgba(15, 15, 15, 0.88);
             backdrop-filter: blur(12px);
-            padding: 12px 24px;
+            padding: 6px 16px;
             border-radius: 40px;
             color: #fff;
-            font-size: 0.75rem;
+            font-size: 0.55rem;
             letter-spacing: 0.15em;
             text-transform: uppercase;
             font-weight: 500;
             cursor: pointer;
+            pointer-events: all;
             transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            box-shadow: 0 2px 12px rgba(0,0,0,0.12);
             border: 1px solid rgba(255,255,255,0.08);
+            white-space: nowrap;
         }
         #interior-btn:hover {
             background: rgba(0, 0, 0, 1);
-            transform: translateX(-50%) translateY(-3px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
-            border-color: rgba(255,255,255,0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
         }
         #interior-btn svg {
-            width: 18px;
-            height: 18px;
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
         }
 
         /* GALLERY MODAL */
@@ -646,9 +654,8 @@
             }
 
             #interior-btn {
-                bottom: 20px;
-                padding: 10px 18px;
-                font-size: 0.65rem;
+                padding: 5px 12px;
+                font-size: 0.52rem;
             }
             .gallery-nav.prev { left: 10px; }
             .gallery-nav.next { right: 10px; }
@@ -761,14 +768,15 @@
         <div class="bs-right">
             <div class="bs-tag">Design M Pure</div>
             <div class="bs-tag-sub">Aérodynamisme & Performance</div>
+            <div id="interior-btn" onclick="openGallery()" style="margin-top:6px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Vue Intérieure</span>
+            </div>
         </div>
     </div>
 
-    <!-- ══ BOUTON VUE INTÉRIEURE ══ -->
-    <div id="interior-btn" onclick="openGallery()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>Vue Intérieure</span>
-    </div>
+    <!-- Flash cinématique -->
+    <div id="cam-flash"></div>
 
     <!-- ══ GALLERY MODAL ══ -->
     <div id="gallery-modal">
@@ -816,7 +824,7 @@
 
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true; controls.dampingFactor = 0.055;
-        controls.enablePan = false; controls.minDistance = 4; controls.maxDistance = 20;
+        controls.enablePan = false; controls.minDistance = 0.5; controls.maxDistance = 20;
         controls.maxPolarAngle = Math.PI / 2.05;
         controls.target.set(0, 0.5, 0);
         controls.update();
@@ -896,7 +904,21 @@
             (err) => { console.error(err); hideLoader(); }
         );
 
-        controls.addEventListener('start', () => { autoRotate = false; });
+        let inactivityTimeout = null;
+        let autoRotateOffset = 0;
+
+        controls.addEventListener('start', () => { 
+            autoRotate = false; 
+        });
+
+        controls.addEventListener('end', () => {
+            // Reprise immédiate dès que l'utilisateur relâche la souris
+            if (!window._animateHook && !document.getElementById('gallery-modal').classList.contains('active') && carModel) {
+                const expectedRot = Math.PI * 0.55 + clock.getElapsedTime() * 0.15;
+                autoRotateOffset = expectedRot - carModel.rotation.y;
+                autoRotate = true;
+            }
+        });
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
@@ -905,32 +927,39 @@
 
         let entranceProgress = 0;
         const clock = new THREE.Clock();
-        (function animate() {
+        const debugEl = document.getElementById('debug-pos');
+        (function animate(now) {
             requestAnimationFrame(animate);
+            // Exécuter l'animation caméra cinématique si active
+            if (window._animateHook) window._animateHook(now);
             if (carModel) {
                 if (entranceProgress < 1) {
-                    entranceProgress += 0.012; // Vitesse de l'animation d'entrée
+                    // Animation beaucoup plus lente : +0.004 par frame au lieu de 0.012 (3x plus long, environ 4 secondes)
+                    entranceProgress += 0.004;
                     if (entranceProgress > 1) entranceProgress = 1;
-
-                    // Easing "Quartic Out" pour un effet premium et doux
                     const ease = 1 - Math.pow(1 - entranceProgress, 4);
-
-                    // Arrive par la gauche (-12 unités) vers sa position cible
                     carModel.position.x = carModel.userData.targetX - 12 * (1 - ease);
-
-                    // Tourne sur elle-même (1 tour complet) en arrivant
                     const baseRot = Math.PI * 0.55 + clock.getElapsedTime() * 0.15;
-                    carModel.rotation.y = baseRot - (Math.PI * 2) * (1 - ease);
+                    // Tourne sur elle-même (1,5 tours complets : Math.PI * 3)
+                    carModel.rotation.y = baseRot - (Math.PI * 3) * (1 - ease);
                 } else if (autoRotate) {
-                    carModel.rotation.y = Math.PI * 0.55 + clock.getElapsedTime() * 0.15;
+                    carModel.rotation.y = Math.PI * 0.55 + clock.getElapsedTime() * 0.15 - autoRotateOffset;
                 }
+            }
+            // DEBUG : affiche live la pos caméra + target + rotation modèle
+            if (debugEl && carModel) {
+                const cp = camera.position;
+                const ct = controls.target;
+                debugEl.textContent =
+                    `CAM  x:${cp.x.toFixed(2)} y:${cp.y.toFixed(2)} z:${cp.z.toFixed(2)}` +
+                    `  |  TARGET  x:${ct.x.toFixed(2)} y:${ct.y.toFixed(2)} z:${ct.z.toFixed(2)}` +
+                    `  |  CAR rotY:${(carModel.rotation.y % (Math.PI*2)).toFixed(2)}`;
             }
             controls.update();
             renderer.render(scene, camera);
         })();
 
         // ═══ GALLERY LOGIC ═══
-        // On utilise ici les photos de l'intérieur de la voiture que tu as générées/placées dans le dossier
         const interiorImages = [
             'teste1.png',
             'teste2.png'
@@ -951,13 +980,148 @@
             galleryThumbnails.appendChild(img);
         });
 
+        // ═══ ANIMATION GALERIE PRINCIPALE ═══
+        let cameraAnim = null;
+
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+        }
+        function easeOutQuart(t) {
+            return 1 - Math.pow(1-t, 4);
+        }
+
+        // Utilitaire : animation caméra simple A→B (utilisé pour closeGallery)
+        function animateCameraTo(targetPos, targetLook, duration, onComplete) {
+            autoRotate = false;
+            const startPos = camera.position.clone();
+            const startTarget = controls.target.clone();
+            const startTime = performance.now();
+            cameraAnim = function(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(elapsed / duration, 1);
+                const e = easeInOutCubic(t);
+                camera.position.lerpVectors(startPos, targetPos, e);
+                controls.target.lerpVectors(startTarget, targetLook, e);
+                controls.update();
+                if (t >= 1) { cameraAnim = null; if (onComplete) onComplete(); }
+            };
+        }
+
+        const imgOverlay = null; // overlay non utilisé
+
         window.openGallery = function() {
-            galleryModal.classList.add('active');
-            showImage(0);
+            if (!carModel) {
+                galleryModal.classList.add('active');
+                showImage(0);
+                return;
+            }
+
+            autoRotate = false;
+
+            // ── Cible : vitre conducteur avant gauche (coordonnées debug) ──
+            const finalCamPos = new THREE.Vector3(-0.56, 1.69, -1.18);
+            const finalTarget = new THREE.Vector3(0.00, 0.50, 0.00);
+            const finalRotY   = 2.02;
+
+            // ── Durée totale en UNE seule animation fluide ──
+            const TOTAL_DUR = 8000; // ms
+
+            // ── État initial ──
+            const startPos  = camera.position.clone();
+            const startRotY = carModel.rotation.y;
+
+            // Coordonnées sphériques initiales (angle + rayon + hauteur)
+            const initR     = Math.sqrt(startPos.x*startPos.x + startPos.z*startPos.z);
+            const initAngle = Math.atan2(startPos.x, startPos.z);
+            const initH     = startPos.y;
+
+            // Coordonnées sphériques finales
+            const finalR     = Math.sqrt(finalCamPos.x*finalCamPos.x + finalCamPos.z*finalCamPos.z);
+            const finalAngle = Math.atan2(finalCamPos.x, finalCamPos.z);
+            const finalH     = finalCamPos.y;
+
+            // Sweep total : tour complet (2π) + delta pour arriver exactement au bon angle
+            const angleSweep = Math.PI * 2 + (finalAngle - initAngle);
+
+            const animStart = performance.now();
+            const camFlashEl = document.getElementById('cam-flash');
+            camFlashEl.style.opacity = '0'; // assurer la valeur initiale
+
+            window._animateHook = function(now) {
+                if (cameraAnim) { cameraAnim(now); return; }
+
+                const elapsed = now - animStart;
+                const rawT = Math.min(elapsed / TOTAL_DUR, 1);
+
+                // UNE seule courbe d'easing pour toute l'animation → 0 pause
+                const e = easeInOutCubic(rawT);
+
+                // Spirale sphérique : angle tourne + rayon converge + hauteur monte
+                const angle = initAngle + angleSweep * e;
+                const r     = initR + (finalR - initR) * e;
+                const h     = initH + (finalH - initH) * e;
+
+                camera.position.x = Math.sin(angle) * r;
+                camera.position.z = Math.cos(angle) * r;
+                camera.position.y = h;
+
+                // Cible orbitale converge vers finalTarget
+                controls.target.lerpVectors(new THREE.Vector3(0, 0.5, 0), finalTarget, e);
+                controls.update();
+
+                // Rotation voiture vers l'angle cible
+                carModel.rotation.y = startRotY + (finalRotY - startRotY) * e;
+
+                // Fondu au noir : monte progressivement dans les 25% finaux
+                const fadeIn = Math.max(0, (rawT - 0.75) / 0.25);
+                camFlashEl.style.opacity = String(fadeIn);
+
+                if (rawT >= 1) {
+                    // Ouvrir la galerie sous le fondu (l'écran est noir, la voiture n'est pas visible)
+                    window._animateHook = null;
+                    galleryModal.classList.add('active');
+                    showImage(0);
+                    // Attendre que la galerie soit rendue, PUIS dissiper le noir en douceur
+                    setTimeout(() => {
+                        camFlashEl.style.transition = 'opacity 0.6s ease';
+                        camFlashEl.style.opacity = '0';
+                        setTimeout(() => { camFlashEl.style.transition = ''; }, 700);
+                    }, 200);
+                }
+            };
         };
 
         window.closeGallery = function() {
-            galleryModal.classList.remove('active');
+            const closeFade = document.getElementById('cam-flash');
+
+            // 1 ── Fondu au noir rapide (0.35 s)
+            closeFade.style.transition = 'opacity 0.35s ease';
+            closeFade.style.opacity    = '1';
+
+            setTimeout(() => {
+                // 2 ── Dans le noir : fermer la galerie + téléporter caméra & voiture
+                galleryModal.classList.remove('active');
+                closeFade.style.transition = '';
+
+                // Téléportation instantanée (invisible sous le noir)
+                camera.position.set(0, 1.5, 9);
+                controls.target.set(0, 0.5, 0);
+                controls.update();
+                carModel.rotation.y = 0;
+
+                // Relancer l'auto-rotation avec le bon offset pour éviter un saut
+                autoRotateOffset = (Math.PI * 0.55 + clock.getElapsedTime() * 0.15) - 0;
+                autoRotate = true;
+                window._animateHook = null;
+
+                // 3 ── Dissiper le noir → révéler la voiture de face (0.7 s)
+                setTimeout(() => {
+                    closeFade.style.transition = 'opacity 0.7s ease';
+                    closeFade.style.opacity    = '0';
+                    setTimeout(() => { closeFade.style.transition = ''; }, 800);
+                }, 80);
+
+            }, 380); // attendre la fin du fade-in
         };
 
         window.showImage = function(idx) {
@@ -966,9 +1130,7 @@
             setTimeout(() => {
                 galleryImg.src = interiorImages[idx];
                 galleryImg.style.opacity = 1;
-            }, 300); // Sync avec la transition CSS
-            
-            // Update thumbnails
+            }, 300);
             document.querySelectorAll('.thumb').forEach((th, i) => {
                 th.classList.toggle('active', i === idx);
             });
@@ -984,6 +1146,9 @@
             let nextIdx = (currentImageIndex + 1) % interiorImages.length;
             showImage(nextIdx);
         };
+
+        // Hook animé dans la boucle principale
+        window._animateHook = null;
     </script>
 </body>
 
