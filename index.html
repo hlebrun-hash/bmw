@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap"
         rel="stylesheet" />
-    <link rel="preload" href="3D_opt.glb" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="3D.glb" as="fetch" crossorigin="anonymous" />
     <link rel="preload" href="teste1.webp" as="image" />
     <link rel="preload" href="teste2.webp" as="image" />
     <style>
@@ -805,7 +805,6 @@
     <script type="module">
         import * as THREE from 'three';
         import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-        import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
         const canvas = document.getElementById('viewer');
@@ -879,12 +878,7 @@
             setTimeout(() => loaderEl.classList.add('hidden'), 400);
         }
 
-        const loader = new GLTFLoader();
-        const dracoLoader = new DRACOLoader();
-        dracoLoader.setDecoderPath('https://unpkg.com/three@0.161.0/examples/jsm/libs/draco/');
-        loader.setDRACOLoader(dracoLoader);
-
-        loader.load('3D_opt.glb',
+        new GLTFLoader().load('3D.glb',
             (gltf) => {
                 const model = gltf.scene;
                 const box = new THREE.Box3().setFromObject(model);
@@ -949,8 +943,8 @@
                     const ease = 1 - Math.pow(1 - entranceProgress, 4);
                     carModel.position.x = carModel.userData.targetX - 12 * (1 - ease);
                     const baseRot = Math.PI * 0.55 + clock.getElapsedTime() * 0.15;
-                    // Tourne sur elle-même (1,5 tours complets : Math.PI * 3)
-                    carModel.rotation.y = baseRot - (Math.PI * 3) * (1 - ease);
+                    // Tourne sur elle-même moins vite (demi tour)
+                    carModel.rotation.y = baseRot - Math.PI * (1 - ease);
                 } else if (autoRotate) {
                     carModel.rotation.y = Math.PI * 0.55 + clock.getElapsedTime() * 0.15 - autoRotateOffset;
                 }
