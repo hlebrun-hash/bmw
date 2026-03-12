@@ -10,6 +10,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap"
         rel="stylesheet" />
+    <link rel="preload" href="3D_opt.glb" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="teste1.webp" as="image" />
+    <link rel="preload" href="teste2.webp" as="image" />
     <style>
         *,
         *::before,
@@ -802,6 +805,7 @@
     <script type="module">
         import * as THREE from 'three';
         import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
         const canvas = document.getElementById('viewer');
@@ -875,7 +879,12 @@
             setTimeout(() => loaderEl.classList.add('hidden'), 400);
         }
 
-        new GLTFLoader().load('3D.glb',
+        const loader = new GLTFLoader();
+        const dracoLoader = new DRACOLoader();
+        dracoLoader.setDecoderPath('https://unpkg.com/three@0.161.0/examples/jsm/libs/draco/');
+        loader.setDRACOLoader(dracoLoader);
+
+        loader.load('3D_opt.glb',
             (gltf) => {
                 const model = gltf.scene;
                 const box = new THREE.Box3().setFromObject(model);
@@ -896,7 +905,7 @@
             (xhr) => {
                 if (xhr.total) {
                     clearInterval(fakeTick);
-                    const pct = Math.round((xhr.loaded / xhr.total) * 100);
+                    const pct = Math.min(Math.round((xhr.loaded / xhr.total) * 100), 100);
                     progressBar.style.width = pct + '%';
                     ldrSub.textContent = 'Chargement… ' + pct + ' %';
                 }
@@ -961,8 +970,8 @@
 
         // ═══ GALLERY LOGIC ═══
         const interiorImages = [
-            'teste1.png',
-            'teste2.png'
+            'teste1.webp',
+            'teste2.webp'
         ];
         let currentImageIndex = 0;
 
